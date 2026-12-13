@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invoice Maker</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --surface: #1a212b;
+    --surface-2: #232d3a;
+    --border: #2f3b4a;
+    --text: #e6edf3;
+    --muted: #8b98a8;
+    --accent: #4f9dff;
+    --accent-hover: #6aafff;
+    --green: #2ea86f;
+    --green-bg: #12331f;
+    --red: #e5534b;
+    --red-bg: #3a1414;
+    --danger: #e5534b;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 16px;
+    max-width: 720px;
+    margin: 0 auto;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 20px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+
+  .summary {
+    background: linear-gradient(135deg, var(--surface-2), var(--surface));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  .summary-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+  }
+  .summary-amount {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--amber-text, #f0b44a);
+    line-height: 1.2;
+    margin: 2px 0;
+  }
+  .summary.clear .summary-amount { color: var(--green); }
+  .summary-sub { font-size: 0.85rem; color: var(--muted); }
+
+  label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  input, button {
+    font-family: inherit;
+    font-size: 1rem;
+  }
+
+  input[type="text"], input[type="number"], input[type="date"] {
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 11px 12px;
+    outline: none;
+    -webkit-appearance: none;
+  }
+  input:focus { border-color: var(--accent); }
+  input::placeholder { color: #5e6b7a; }
+
+  /* color the native date picker icon for dark mode */
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.7);
+    cursor: pointer;
+  }
+
+  .field { margin-bottom: 14px; }
+
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  /* Line items */
+  .items-head, .item-row {
+    display: grid;
+    grid-template-columns: 1fr 64px 92px 36px;
+    gap: 8px;
+    align-items: center;
+  }
+  .items-head {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    font-weight: 600;
+    margin-bottom: 8px;
+    padding: 0 2px;
+  }
+  .items-head span:nth-child(2),
+  .items-head span:nth-child(3) { text-align: right; }
+  .item-row { margin-bottom: 8px; }
+  .item-row input { padding: 9px 10px; }
+  .item-row .qty, .item-row .price { text-align: right; }
+
+  .icon-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    width: 36px;
+    height: 38px;
+    cursor: pointer;
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+  .icon-btn:hover { color: var(--danger); border-color: var(--danger); }
+
+  button.btn {
+    background: var(--accent);
+    color: #04121f;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+  }
+  button.btn:hover { background: var(--accent-hover); }
+  button.btn.secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--border);
+  }
+  button.btn.secondary:hover { border-color: var(--accent); background: var(--surface-2); }
+
+  .add-item {
+    margin-top: 4px;
+    margin-bottom: 4px;
+  }
+
+  .totals {
+    border-top: 1px solid var(--border);
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+  .totals .line {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    color: var(--muted);
+  }
+  .totals .grand {
+    color: var(--text);
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-top: 4px;
+  }
+
+  .actions { display: flex; gap: 10px; margin-top: 8px; }
+
+  /* Saved invoice list */
+  .section-title {
+    font-size: 1.1rem;
+    margin: 24px 0 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .section-title .count { font-size: 0.8rem; color: var(--muted); }
+
+  .invoice {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .invoice .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .invoice .client { font-weight: 700; font-size: 1.05rem; }
+  .invoice .meta { color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
+  .invoice .amount { font-weight: 700; font-size: 1.15rem; white-space: nowrap; }
+
+  .badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    border: 1px solid transparent;
+    user-select: none;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .badge::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .badge.paid { background: var(--green-bg); color: var(--green); border-color: var(--green); }
+  .badge.unpaid { background: var(--red-bg); color: var(--red); border-color: var(--red); }
+
+  .inv-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .inv-actions button {
+    flex: 1;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .inv-actions button:hover { border-color: var(--accent); }
+  .inv-actions button.del:hover { border-color: var(--danger); color: var(--danger); }
+
+  .overdue { color: var(--danger) !important; }
+
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 24px;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    font-size: 0.9rem;
+  }
+
+  .filters { display: flex; gap: 8px; margin-bottom: 12px; }
+  .filters button {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .filters button.active { background: var(--accent); color: #04121f; border-color: var(--accent); font-weight: 700; }
+
+  @media (max-width: 480px) {
+    body { padding: 12px; }
+    .items-head, .item-row { grid-template-columns: 1fr 52px 80px 34px; gap: 6px; }
+  }
+</style>
+</head>
+<body>
+
+  <h1>🧾 Invoice Maker</h1>
+  <p class="subtitle">Create invoices and track them — all saved privately in your browser.</p>
+
+  <div class="summary" id="summary">
+    <div class="summary-label">Outstanding (unpaid)</div>
+    <div class="summary-amount" id="unpaidTotal">$0.00</div>
+    <div class="summary-sub" id="unpaidSub">No unpaid invoices</div>
+  </div>
+
+  <div class="card">
+    <div class="field">
+      <label for="client">Client name</label>
+      <input type="text" id="client" placeholder="Acme Corp.">
+    </div>
+
+    <label>Line items</label>
+    <div class="items-head">
+      <span>Description</span>
+      <span>Qty</span>
+      <span>Price</span>
+      <span></span>
+    </div>
+    <div id="items"></div>
+    <button class="btn secondary add-item" id="addItem" type="button">+ Add line item</button>
+
+    <div class="row" style="margin-top:16px;">
+      <div class="field">
+        <label for="tax">Tax %</label>
+        <input type="number" id="tax" placeholder="0" min="0" step="0.01" value="0">
+      </div>
+      <div class="field">
+        <label for="due">Due date</label>
+        <input type="date" id="due">
+      </div>
+    </div>
+
+    <div class="totals">
+      <div class="line"><span>Subtotal</span><span id="subtotal">$0.00</span></div>
+      <div class="line"><span>Tax</span><span id="taxAmount">$0.00</span></div>
+      <div class="line grand"><span>Total</span><span id="total">$0.00</span></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn secondary" id="clearBtn" type="button">Clear</button>
+      <button class="btn" id="saveBtn" type="button">Save invoice</button>
+    </div>
+  </div>
+
+  <div class="section-title">
+    <span>Saved invoices</span>
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="filters">
+    <button data-filter="all" class="active">All</button>
+    <button data-filter="unpaid">Unpaid</button>
+    <button data-filter="paid">Paid</button>
+  </div>
+
+  <div id="list"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "invoiceMaker.invoices.v1";
+  var editingId = null;      // id of invoice being edited, or null for a new one
+  var currentFilter = "all";
+
+  // --- Elements ---
+  var $ = function (id) { return document.getElementById(id); };
+  var itemsEl = $("items");
+  var clientEl = $("client");
+  var taxEl = $("tax");
+  var dueEl = $("due");
+
+  // --- Storage helpers ---
+  function load() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function save(list) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  }
+
+  // --- Formatting ---
+  function money(n) {
+    return "$" + (Number(n) || 0).toLocaleString(undefined, {
+      minimumFractionDigits: 2, maximumFractionDigits: 2
+    });
+  }
+  function formatDate(iso) {
+    if (!iso) return "No due date";
+    var d = new Date(iso + "T00:00:00");
+    if (isNaN(d)) return iso;
+    return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  }
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + "-" +
+      String(d.getMonth() + 1).padStart(2, "0") + "-" +
+      String(d.getDate()).padStart(2, "0");
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  // --- Line item rows ---
+  function addItemRow(desc, qty, price) {
+    var row = document.createElement("div");
+    row.className = "item-row";
+    row.innerHTML =
+      '<input type="text" class="desc" placeholder="Service or product">' +
+      '<input type="number" class="qty" min="0" step="1" placeholder="1">' +
+      '<input type="number" class="price" min="0" step="0.01" placeholder="0.00">' +
+      '<button type="button" class="icon-btn" title="Remove">&times;</button>';
+    row.querySelector(".desc").value = desc || "";
+    row.querySelector(".qty").value = qty != null ? qty : "";
+    row.querySelector(".price").value = price != null ? price : "";
+    row.querySelector(".icon-btn").addEventListener("click", function () {
+      row.remove();
+      if (!itemsEl.children.length) addItemRow();
+      recalc();
+    });
+    row.addEventListener("input", recalc);
+    itemsEl.appendChild(row);
+  }
+
+  function readItems() {
+    var items = [];
+    itemsEl.querySelectorAll(".item-row").forEach(function (row) {
+      var desc = row.querySelector(".desc").value.trim();
+      var qty = parseFloat(row.querySelector(".qty").value) || 0;
+      var price = parseFloat(row.querySelector(".price").value) || 0;
+      if (desc || qty || price) {
+        items.push({ desc: desc, qty: qty, price: price });
+      }
+    });
+    return items;
+  }
+
+  // --- Totals ---
+  function computeTotals(items, taxPct) {
+    var subtotal = items.reduce(function (s, it) { return s + it.qty * it.price; }, 0);
+    var tax = subtotal * (Number(taxPct) || 0) / 100;
+    return { subtotal: subtotal, tax: tax, total: subtotal + tax };
+  }
+
+  function recalc() {
+    var t = computeTotals(readItems(), taxEl.value);
+    $("subtotal").textContent = money(t.subtotal);
+    $("taxAmount").textContent = money(t.tax);
+    $("total").textContent = money(t.total);
+  }
+
+  // --- Form reset / load ---
+  function resetForm() {
+    editingId = null;
+    clientEl.value = "";
+    taxEl.value = "0";
+    dueEl.value = "";
+    itemsEl.innerHTML = "";
+    addItemRow();
+    $("saveBtn").textContent = "Save invoice";
+    recalc();
+  }
+
+  function loadIntoForm(inv) {
+    editingId = inv.id;
+    clientEl.value = inv.client;
+    taxEl.value = inv.tax;
+    dueEl.value = inv.due || "";
+    itemsEl.innerHTML = "";
+    if (inv.items.length) {
+      inv.items.forEach(function (it) { addItemRow(it.desc, it.qty, it.price); });
+    } else {
+      addItemRow();
+    }
+    $("saveBtn").textContent = "Update invoice";
+    recalc();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // --- Save ---
+  function saveInvoice() {
+    var client = clientEl.value.trim();
+    var items = readItems();
+    if (!client) { clientEl.focus(); alert("Please enter a client name."); return; }
+    if (!items.length) { alert("Add at least one line item."); return; }
+
+    var list = load();
+    var totals = computeTotals(items, taxEl.value);
+    var data = {
+      client: client,
+      items: items,
+      tax: Number(taxEl.value) || 0,
+      due: dueEl.value || "",
+      total: totals.total
+    };
+
+    if (editingId) {
+      var idx = list.findIndex(function (x) { return x.id === editingId; });
+      if (idx !== -1) {
+        list[idx].client = data.client;
+        list[idx].items = data.items;
+        list[idx].tax = data.tax;
+        list[idx].due = data.due;
+        list[idx].total = data.total;
+      }
+    } else {
+      list.unshift({
+        id: "inv_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        created: todayISO(),
+        paid: false,
+        client: data.client,
+        items: data.items,
+        tax: data.tax,
+        due: data.due,
+        total: data.total
+      });
+    }
+    save(list);
+    resetForm();
+    render();
+  }
+
+  // --- Render saved list ---
+  function isOverdue(inv) {
+    return !inv.paid && inv.due && inv.due < todayISO();
+  }
+
+  function render() {
+    var list = load();
+    var filtered = list.filter(function (inv) {
+      if (currentFilter === "paid") return inv.paid;
+      if (currentFilter === "unpaid") return !inv.paid;
+      return true;
+    });
+
+    var unpaid = list.filter(function (i) { return !i.paid; });
+    var unpaidTotal = unpaid.reduce(function (s, i) { return s + i.total; }, 0);
+
+    // Top running total of what's still owed.
+    $("unpaidTotal").textContent = money(unpaidTotal);
+    if (unpaid.length) {
+      $("unpaidSub").textContent = unpaid.length +
+        (unpaid.length === 1 ? " unpaid invoice" : " unpaid invoices");
+      $("summary").classList.remove("clear");
+    } else {
+      $("unpaidSub").textContent = list.length ? "All invoices paid 🎉" : "No unpaid invoices";
+      $("summary").classList.toggle("clear", list.length > 0);
+    }
+
+    $("count").textContent = list.length
+      ? list.length + (list.length === 1 ? " invoice" : " invoices")
+      : "";
+
+    var listEl = $("list");
+    if (!filtered.length) {
+      listEl.innerHTML = '<div class="empty">' +
+        (list.length ? "No invoices match this filter." : "No invoices yet. Fill in the form above and save your first one.") +
+        "</div>";
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(function (inv) {
+      var overdue = isOverdue(inv);
+      var dueLabel = inv.due ? "Due " + formatDate(inv.due) : "No due date";
+      var itemCount = inv.items.length + (inv.items.length === 1 ? " item" : " items");
+      return '<div class="invoice" data-id="' + inv.id + '">' +
+        '<div class="top">' +
+          '<div>' +
+            '<div class="client">' + escapeHtml(inv.client) + '</div>' +
+            '<div class="meta">' + itemCount + ' · <span class="' + (overdue ? "overdue" : "") + '">' +
+              escapeHtml(dueLabel) + (overdue ? " (overdue)" : "") + '</span></div>' +
+          '</div>' +
+          '<div style="text-align:right;">' +
+            '<div class="amount">' + money(inv.total) + '</div>' +
+            '<span class="badge ' + (inv.paid ? "paid" : "unpaid") + '" data-act="toggle">' +
+              (inv.paid ? "Paid" : "Unpaid") + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="inv-actions">' +
+          '<button data-act="edit">Edit</button>' +
+          '<button data-act="del" class="del">Delete</button>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+  }
+
+  // --- Event delegation for the saved list ---
+  $("list").addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-act]");
+    if (!btn) return;
+    var card = e.target.closest(".invoice");
+    var id = card.getAttribute("data-id");
+    var act = btn.getAttribute("data-act");
+    var list = load();
+    var idx = list.findIndex(function (x) { return x.id === id; });
+    if (idx === -1) return;
+
+    if (act === "toggle") {
+      list[idx].paid = !list[idx].paid;
+      save(list);
+      render();
+    } else if (act === "edit") {
+      loadIntoForm(list[idx]);
+    } else if (act === "del") {
+      if (confirm("Delete this invoice for " + list[idx].client + "?")) {
+        if (editingId === id) resetForm();
+        list.splice(idx, 1);
+        save(list);
+        render();
+      }
+    }
+  });
+
+  // --- Filter buttons ---
+  document.querySelectorAll(".filters button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      currentFilter = b.getAttribute("data-filter");
+      document.querySelectorAll(".filters button").forEach(function (x) {
+        x.classList.toggle("active", x === b);
+      });
+      render();
+    });
+  });
+
+  // --- Wire up ---
+  $("addItem").addEventListener("click", function () { addItemRow(); });
+  $("saveBtn").addEventListener("click", saveInvoice);
+  $("clearBtn").addEventListener("click", resetForm);
+  taxEl.addEventListener("input", recalc);
+
+  // --- Init ---
+  resetForm();
+  render();
+})();
+</script>
+</body>
+</html>
